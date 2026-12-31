@@ -24,7 +24,7 @@ Samples
 
 The `samples` folder contains various pre-compiled CGC binaries that you can use for testing.
 
-You can build the samples on your host in a docker container as follows:
+You can build the samples in a Podman container on a Linux host as follows:
 
 1. Check that you have a working S2E environment. We assume later that it is
    located in ``$S2EDIR``. If you do not have one, initialize it using ``s2e init``.
@@ -34,27 +34,37 @@ You can build the samples on your host in a docker container as follows:
    Note: you may also clone the ``decree`` and ``guest-images`` repositories
    separately.
 
-
-2. Build the ``linux-build-i386cgc`` docker image. This image is created
-   automatically when building the CGC VM image.
-   If ``docker images`` does not list ``linux-build-i386cgc``, rebuild
-   the CGC VM images using ``s2e image_build cgc_debian-9.2.1-i386``.
-
-3. Clone the CGC samples repository. These instructions assume that
-   it is located in ``$CGCDIR``.
+2. Build the ``linux-build-i386`` container image. This image is created
+   automatically when building a 32-bit Linux VM image.
+   If ``podman images`` does not list ``linux-build-i386``, build it as follows:
 
    ```bash
-   git clone https://github.com/CyberGrandChallenge/samples.git
+   cd $S2EDIR/source/guest-images/Linux/container
+   podman build -t linux-build-i386 -f Dockerfile.i386 .
    ```
 
-3. Build the samples
+3. Clone the CGC samples repository and the repository that contains their makefile rules.
+   These instructions assume that they are located in ``$CGCDIR`` and ``$CBTESTDIR``.
+
+   ```bash
+   git clone https://github.com/CyberGrandChallenge/samples.git $CGCDIR
+   git clone https://github.com/CyberGrandChallenge/cb-testing.git $CBTESTDIR
+   ```
+
+4. Build the samples. The build script requires GNU Parallel, which the container
+   image does not contain.
 
     ```bash
     cd $CGCDIR
-    docker run -ti --rm -w $(pwd) -v $HOME:$HOME linux-build-i386cgc /run_as.sh $(id -u) $(id -g) \
-     $S2EDIR/source/s2e/decree/scripts/build-cgc-samples.sh $S2EDIR/decree/samples
+    podman run -ti --rm -w $(pwd) -v $HOME:$HOME -v $CBTESTDIR:/usr/share/cb-testing \
+      linux-build-i386 -c \
+      "apt-get update && apt-get install -y parallel && \
+       $S2EDIR/source/decree/scripts/build-cgc-samples.sh $S2EDIR/source/decree/samples"
     ```
 
+    The container image does not contain ``pov-xml2c``, so ``make`` reports errors for the samples that have
+    POVs in ``.povxml`` format. The binaries of these samples are built nevertheless.
+
     Note: the command above assumes that ``$CGCDIR`` and ``$S2EDIR`` are subdirectories of your ``$HOME``.
-    If this is not the case, modify the ``docker run`` command so that it also mounts ``$CGCDIR`` and ``$S2EDIR``
-    at the same locations in the docker image.
+    If this is not the case, modify the ``podman run`` command so that it also mounts ``$CGCDIR`` and ``$S2EDIR``
+    at the same locations in the container.
