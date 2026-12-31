@@ -25,18 +25,8 @@
 #
 # This script requires GNU Parallel.
 #
-# You can also run this script in the linux-build-i386cgc docker image. You will have this image
-# if you build the S2E VM images. Refer to https://github.com/S2E/guest-images for details.
-#
-# Assuming your S2E root dir is in $S2EDIR, the following commands will build the samples:
-#
-# cd $S2EDIR
-# git clone https://github.com/CyberGrandChallenge/samples.git
-# cd samples
-# docker run -ti --rm -w $(pwd) -v $HOME:$HOME linux-build-i386cgc /run_as.sh $(id -u) $(id -g) \
-#      $S2EDIR/s2e/decree/scripts/build-cgc-samples.sh $S2EDIR/decree/samples
-#
-# When docker run completes, the binaries will be in the $S2EDIR/decree/samples folder.
+# You can also run this script in the linux-build-i386 container image. Refer to the README
+# of this repository for details.
 
 if [ $# -lt 1 ]; then
     echo "Usage: $0 target_folder [make arguments...]"
